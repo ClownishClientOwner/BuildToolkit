@@ -62,7 +62,7 @@ public final class BuildToolkitScreen extends Screen {
         int middle = this.height / 2;
 
         graphics.drawCenteredString(this.font, this.title, center, middle - 104, 0xFFFFFF);
-        graphics.drawCenteredString(this.font, "Folder: config/buildtoolkit/Build schematic", center, middle - 86, 0xA0A0A0);
+        graphics.drawCenteredString(this.font, "Folder: BuildToolkit/schematics", center, middle - 86, 0xA0A0A0);
         graphics.drawCenteredString(this.font, status, center, middle + 16, 0xD0D0D0);
 
         int shown = Math.min(schematics.size(), 5);
