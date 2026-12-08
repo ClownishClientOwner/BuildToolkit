@@ -1,26 +1,27 @@
 # BuildToolkit
 
-A Minecraft Java 1.21.11 Fabric building mod project.
+A Minecraft Java 1.21.11 Fabric client mod for loading and inspecting Litematica schematics.
 
-## Current milestone
+## Current features
 
 - Press **B** in-game to open the BuildToolkit screen.
-- The mod creates `config/buildtoolkit/schematics` automatically.
-- The screen scans that folder for `.litematic` files.
-- It reads basic schematic metadata: name, region count, and overall region dimensions.
-- A refresh button rescans the folder.
+- Automatically creates `BuildToolkit/schematics` inside the active Minecraft game directory.
+- Migrates `.litematic` files from the older `config/buildtoolkit/Build schematic` and `config/buildtoolkit/schematics` folders when possible.
+- Lists discovered schematic files and their dimensions.
+- Loads a selected schematic and decodes region palettes and packed block-state indices.
+- Reports decoded block-position and palette counts.
 
 ## Not implemented yet
 
-- Decoding block palettes and packed block-state data.
-- Hologram/world preview, positioning, and rotation.
-- Block placement.
-- Persistent settings for the no-material option.
+- In-world hologram rendering and placement controls.
+- Rotation, mirroring, and offset transforms.
+- Automated block placement and inventory/material matching.
+- A functional no-material placement mode. The current UI switch is explicitly a preview-only placeholder.
+
+## Important multiplayer behavior
+
+A client-side mod cannot force a server to place blocks or bypass server permissions, survival inventory, or anti-cheat rules. Any placement feature must use normal permitted interactions or be limited to a local world where the player has the required permissions.
 
 ## Build
 
 GitHub Actions builds the remapped Fabric JAR with Java 21. Download the `BuildToolkit-JAR` artifact from a successful workflow run.
-
-## Important behavior note
-
-A client-side mod cannot force block placement or bypass server permissions on multiplayer servers. Any automated placement must respect the server's rules and the player's available permissions.
