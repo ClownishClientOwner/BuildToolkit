@@ -10,7 +10,9 @@ import java.util.List;
 
 public final class BuildToolkitScreen extends Screen {
     private boolean noMaterials;
+    private int selectedIndex = -1;
     private String status = "Scanning for .litematic files...";
+    private String loadedSummary = "No schematic loaded.";
     private List<LitematicReader.SchematicInfo> schematics = List.of();
 
     public BuildToolkitScreen() {
@@ -20,21 +22,21 @@ public final class BuildToolkitScreen extends Screen {
     @Override
     protected void init() {
         int center = this.width / 2;
-        int top = this.height / 2 - 52;
+        int top = this.height / 2 - 72;
 
-        this.addRenderableWidget(Button.builder(Component.literal("Refresh Schematics"), button -> refreshSchematics())
-                .bounds(center - 100, top, 200, 20).build());
-
+        this.addRenderableWidget(Button.builder(Component.literal("Refresh"), button -> refreshSchematics())
+                .bounds(center - 170, top, 82, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Load Selected"), button -> loadSelected())
+                .bounds(center - 84, top, 112, 20).build());
         this.addRenderableWidget(Button.builder(materialButtonText(), button -> {
             noMaterials = !noMaterials;
             button.setMessage(materialButtonText());
             status = noMaterials
-                    ? "No-material mode is a local prototype; server rules still apply."
-                    : "No-material mode disabled.";
-        }).bounds(center - 100, top + 28, 200, 20).build());
-
+                    ? "Preview toggle only: it does not bypass inventory or server rules."
+                    : "No-material preview toggle disabled.";
+        }).bounds(center + 32, top, 138, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Close"), button -> this.onClose())
-                .bounds(center - 100, top + 56, 200, 20).build());
+                .bounds(center - 45, top + 26, 90, 20).build());
 
         refreshSchematics();
     }
@@ -42,17 +44,56 @@ public final class BuildToolkitScreen extends Screen {
     private void refreshSchematics() {
         try {
             schematics = LitematicReader.scan();
+            if (selectedIndex >= schematics.size()) selectedIndex = -1;
             status = schematics.isEmpty()
                     ? "No .litematic files found."
-                    : "Found " + schematics.size() + " .litematic file(s).";
+                    : "Found " + schematics.size() + " schematic file(s). Tap a row, then Load Selected.";
         } catch (IOException exception) {
             schematics = List.of();
-            status = "Could not scan schematics folder: " + exception.getMessage();
+            selectedIndex = -1;
+            status = "Folder scan failed: " + exception.getMessage();
+        }
+    }
+
+    private void loadSelected() {
+        if (selectedIndex < 0 || selectedIndex >= schematics.size()) {
+            status = "Select a schematic first.";
+            return;
+        }
+        LitematicReader.SchematicInfo selected = schematics.get(selectedIndex);
+        try {
+            LitematicReader.SchematicData data = LitematicReader.load(selected.path());
+            long paletteEntries = data.regions().stream()
+                    .mapToLong(region -> region.palette().size()).sum();
+            loadedSummary = data.info().name() + ": decoded " + data.totalBlocks()
+                    + " block positions across " + data.regions().size()
+                    + " region(s), " + paletteEntries + " palette entries.";
+            status = "Schematic block data decoded successfully.";
+        } catch (IOException | RuntimeException exception) {
+            loadedSummary = "No schematic loaded.";
+            status = "Could not decode file: " + exception.getMessage();
         }
     }
 
     private Component materialButtonText() {
-        return Component.literal("No Material Needed: " + (noMaterials ? "ON" : "OFF"));
+        return Component.literal("No-Material Preview: " + (noMaterials ? "ON" : "OFF"));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            int center = this.width / 2;
+            int firstY = this.height / 2 - 34;
+            if (mouseX >= center - 190 && mouseX <= center + 190) {
+                int row = (int) Math.floor((mouseY - firstY) / 15.0);
+                if (mouseY >= firstY && row >= 0 && row < Math.min(schematics.size(), 7)) {
+                    selectedIndex = row;
+                    status = "Selected: " + schematics.get(row).name();
+                    return true;
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
@@ -61,24 +102,24 @@ public final class BuildToolkitScreen extends Screen {
         int center = this.width / 2;
         int middle = this.height / 2;
 
-        graphics.drawCenteredString(this.font, this.title, center, middle - 104, 0xFFFFFF);
-        graphics.drawCenteredString(this.font, "Folder: BuildToolkit/schematics", center, middle - 86, 0xA0A0A0);
-        graphics.drawCenteredString(this.font, status, center, middle + 16, 0xD0D0D0);
+        graphics.drawCenteredString(this.font, this.title, center, middle - 112, 0xFFFFFF);
+        graphics.drawCenteredString(this.font, "Folder: BuildToolkit/schematics", center, middle - 98, 0xA0A0A0);
+        graphics.drawCenteredString(this.font, status, center, middle - 42, 0xD0D0D0);
 
-        int shown = Math.min(schematics.size(), 5);
+        int shown = Math.min(schematics.size(), 7);
         for (int i = 0; i < shown; i++) {
             LitematicReader.SchematicInfo schematic = schematics.get(i);
-            String line = schematic.name() + "  |  " + schematic.sizeX() + " x "
-                    + schematic.sizeY() + " x " + schematic.sizeZ()
-                    + "  |  " + schematic.regions() + " region(s)";
-            graphics.drawCenteredString(this.font, line,
-                    center, middle + 34 + i * 12, 0xFFFFFF);
+            String line = (i == selectedIndex ? "> " : "  ") + schematic.name()
+                    + " | " + schematic.sizeX() + " x " + schematic.sizeY() + " x " + schematic.sizeZ()
+                    + " | " + schematic.regions() + " region(s)";
+            int color = i == selectedIndex ? 0x55FF55 : 0xFFFFFF;
+            graphics.drawCenteredString(this.font, line, center, middle - 30 + i * 15, color);
         }
         if (schematics.size() > shown) {
             graphics.drawCenteredString(this.font, "...and " + (schematics.size() - shown) + " more",
-                    center, middle + 34 + shown * 12, 0xA0A0A0);
+                    center, middle - 30 + shown * 15, 0xA0A0A0);
         }
-
+        graphics.drawCenteredString(this.font, loadedSummary, center, middle + 84, 0x55FFFF);
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
