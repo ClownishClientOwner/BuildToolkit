@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
 /**
- * Reads the metadata portion of Litematica .litematic files.
- * This importer discovers files and extracts their names, region count, and dimensions.
+ * Reads metadata from Litematica .litematic files and discovers schematics
+ * in the BuildToolkit folder inside the Minecraft game directory.
  */
 public final class LitematicReader {
     private static final int MAX_NBT_DEPTH = 512;
@@ -29,24 +29,35 @@ public final class LitematicReader {
     }
 
     public static Path getSchematicDirectory() throws IOException {
-        Path configDirectory = FabricLoader.getInstance().getConfigDir().resolve("buildtoolkit");
-        Path directory = configDirectory.resolve("Build schematic");
-        Path oldDirectory = configDirectory.resolve("schematics");
-
+        Path gameDirectory = FabricLoader.getInstance().getGameDir();
+        Path directory = gameDirectory.resolve("BuildToolkit").resolve("schematics");
         Files.createDirectories(directory);
 
-        // Preserve files from the previous folder name when upgrading.
-        if (Files.isDirectory(oldDirectory)) {
-            try (var files = Files.list(oldDirectory)) {
-                for (Path oldFile : files.toList()) {
-                    Path destination = directory.resolve(oldFile.getFileName());
-                    if (Files.isRegularFile(oldFile) && !Files.exists(destination)) {
-                        Files.move(oldFile, destination);
-                    }
+        // Migrate files from both previous BuildToolkit folder locations.
+        Path configDirectory = FabricLoader.getInstance().getConfigDir().resolve("buildtoolkit");
+        migrateFiles(configDirectory.resolve("Build schematic"), directory);
+        migrateFiles(configDirectory.resolve("schematics"), directory);
+        return directory;
+    }
+
+    private static void migrateFiles(Path oldDirectory, Path newDirectory) throws IOException {
+        if (!Files.isDirectory(oldDirectory)) {
+            return;
+        }
+
+        try (var files = Files.list(oldDirectory)) {
+            for (Path oldFile : files.toList()) {
+                if (!Files.isRegularFile(oldFile)
+                        || !oldFile.getFileName().toString().toLowerCase().endsWith(".litematic")) {
+                    continue;
+                }
+
+                Path destination = newDirectory.resolve(oldFile.getFileName());
+                if (!Files.exists(destination)) {
+                    Files.move(oldFile, destination);
                 }
             }
         }
-        return directory;
     }
 
     public static List<SchematicInfo> scan() throws IOException {
