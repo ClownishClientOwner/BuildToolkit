@@ -32,7 +32,7 @@ public final class BuildToolkit implements ModInitializer {
         loadConfig();
 
         ServerLifecycleEvents.SERVER_STARTED.register(server ->
-                server.getLogger().info("[BuildToolkit] Server module ready. "
+                System.out.println("[BuildToolkit] Server module ready. "
                         + "No-material building is " + (config.allowNoMaterial ? "allowed by policy" : "disabled")
                         + "; survival assistance is " + (config.allowSurvivalAssist ? "enabled" : "disabled") + "."));
 
@@ -53,8 +53,6 @@ public final class BuildToolkit implements ModInitializer {
                             return Command.SINGLE_SUCCESS;
                         }))));
 
-        FabricLoader.getInstance().getModContainer("buildtoolkit").ifPresent(mod ->
-                System.out.println("[BuildToolkit] Server/common module initialized."));
     }
 
     private static synchronized void loadConfig() {
