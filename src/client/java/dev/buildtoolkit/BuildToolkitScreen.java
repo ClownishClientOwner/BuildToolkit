@@ -14,6 +14,9 @@ public final class BuildToolkitScreen extends Screen {
     private String status = "Scanning for .litematic files...";
     private String loadedSummary = "No schematic loaded.";
     private List<LitematicReader.SchematicInfo> schematics = List.of();
+    private LitematicReader.SchematicData loadedData;
+    private int quarterTurns;
+    private SchematicTools.Mirror mirror = SchematicTools.Mirror.NONE;
 
     public BuildToolkitScreen() {
         super(Component.literal("BuildToolkit"));
@@ -39,8 +42,20 @@ public final class BuildToolkitScreen extends Screen {
                     ? "Preview toggle only: it does not bypass inventory or server rules."
                     : "No-material preview toggle disabled.";
         }).bounds(center - 90, top + 26, 180, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Rotate: 0°"), button -> {
+            quarterTurns = (quarterTurns + 1) % 4;
+            button.setMessage(Component.literal("Rotate: " + (quarterTurns * 90) + "°"));
+        }).bounds(center - 170, top + 52, 105, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Mirror: NONE"), button -> {
+            mirror = switch (mirror) {
+                case NONE -> SchematicTools.Mirror.X;
+                case X -> SchematicTools.Mirror.Z;
+                case Z -> SchematicTools.Mirror.NONE;
+            };
+            button.setMessage(Component.literal("Mirror: " + mirror));
+        }).bounds(center - 58, top + 52, 116, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Close"), button -> this.onClose())
-                .bounds(center - 45, top + 52, 90, 20).build());
+                .bounds(center + 65, top + 52, 105, 20).build());
 
         refreshSchematics();
     }
@@ -80,6 +95,7 @@ public final class BuildToolkitScreen extends Screen {
         LitematicReader.SchematicInfo selected = schematics.get(selectedIndex);
         try {
             LitematicReader.SchematicData data = LitematicReader.load(selected.path());
+            loadedData = data;
             long paletteEntries = data.regions().stream()
                     .mapToLong(region -> region.palette().size()).sum();
             loadedSummary = data.info().name() + ": decoded " + data.totalBlocks()
