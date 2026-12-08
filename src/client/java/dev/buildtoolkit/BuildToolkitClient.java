@@ -8,6 +8,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
+import java.io.IOException;
+
 public final class BuildToolkitClient implements ClientModInitializer {
     private static final KeyMapping OPEN_BUILD_TOOLKIT = KeyBindingHelper.registerKeyBinding(
             new KeyMapping(
@@ -20,6 +22,13 @@ public final class BuildToolkitClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // Create the shared schematic directory as soon as the mod initializes.
+        try {
+            LitematicReader.getSchematicDirectory();
+        } catch (IOException exception) {
+            throw new IllegalStateException("Could not create the BuildToolkit schematic folder", exception);
+        }
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (OPEN_BUILD_TOOLKIT.consumeClick()) {
                 if (client.screen == null) {
