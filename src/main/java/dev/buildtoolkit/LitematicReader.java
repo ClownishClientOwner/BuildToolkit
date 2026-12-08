@@ -15,9 +15,7 @@ import java.util.zip.GZIPInputStream;
 
 /**
  * Reads the metadata portion of Litematica .litematic files.
- * This first importer milestone discovers files and extracts their names,
- * region count, and overall dimensions. Block-state decoding and world preview
- * are separate follow-up milestones.
+ * This importer discovers files and extracts their names, region count, and dimensions.
  */
 public final class LitematicReader {
     private static final int MAX_NBT_DEPTH = 512;
@@ -30,13 +28,29 @@ public final class LitematicReader {
                                 int sizeX, int sizeY, int sizeZ) {
     }
 
-    public static Path getSchematicDirectory() {
-        return FabricLoader.getInstance().getConfigDir().resolve("buildtoolkit").resolve("schematics");
+    public static Path getSchematicDirectory() throws IOException {
+        Path configDirectory = FabricLoader.getInstance().getConfigDir().resolve("buildtoolkit");
+        Path directory = configDirectory.resolve("Build schematic");
+        Path oldDirectory = configDirectory.resolve("schematics");
+
+        Files.createDirectories(directory);
+
+        // Preserve files from the previous folder name when upgrading.
+        if (Files.isDirectory(oldDirectory)) {
+            try (var files = Files.list(oldDirectory)) {
+                for (Path oldFile : files.toList()) {
+                    Path destination = directory.resolve(oldFile.getFileName());
+                    if (Files.isRegularFile(oldFile) && !Files.exists(destination)) {
+                        Files.move(oldFile, destination);
+                    }
+                }
+            }
+        }
+        return directory;
     }
 
     public static List<SchematicInfo> scan() throws IOException {
         Path directory = getSchematicDirectory();
-        Files.createDirectories(directory);
 
         List<SchematicInfo> schematics = new ArrayList<>();
         try (var files = Files.list(directory)) {
@@ -79,27 +93,13 @@ public final class LitematicReader {
         Map<String, Object> regions = compound(root.get("Regions"));
         String name = stringValue(metadata.get("Name"), path.getFileName().toString());
 
-        int minX = 0, minY = 0, minZ = 0;
         int maxX = 0, maxY = 0, maxZ = 0;
-        boolean first = true;
-
         for (Object value : regions.values()) {
             Map<String, Object> region = compound(value);
             Map<String, Object> size = compound(region.get("Size"));
-            int x = Math.abs(numberValue(size.get("x")));
-            int y = Math.abs(numberValue(size.get("y")));
-            int z = Math.abs(numberValue(size.get("z")));
-            if (first) {
-                minX = x; minY = y; minZ = z;
-                first = false;
-            } else {
-                minX = Math.max(minX, x);
-                minY = Math.max(minY, y);
-                minZ = Math.max(minZ, z);
-            }
-            maxX = Math.max(maxX, x);
-            maxY = Math.max(maxY, y);
-            maxZ = Math.max(maxZ, z);
+            maxX = Math.max(maxX, Math.abs(numberValue(size.get("x"))));
+            maxY = Math.max(maxY, Math.abs(numberValue(size.get("y"))));
+            maxZ = Math.max(maxZ, Math.abs(numberValue(size.get("z"))));
         }
 
         return new SchematicInfo(path, name, regions.size(), maxX, maxY, maxZ);
