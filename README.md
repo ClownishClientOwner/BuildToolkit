@@ -9,6 +9,8 @@ A Minecraft Java 1.21.11 Fabric schematic toolkit with separate client and commo
 - Migrates legacy `.litematic` files from `config/buildtoolkit/Build schematic` and `config/buildtoolkit/schematics` when possible.
 - Lists discovered schematic files and their dimensions.
 - Decodes schematic region palettes and packed block-state indices.
+- Provides rotation and X/Z mirror transform calculations, with GUI controls to select them.
+- Calculates a per-block material count and shows a short material summary for the loaded schematic.
 - Loads as a dual-environment Fabric mod with a common/server initializer and a client initializer.
 - Dedicated servers create `config/buildtoolkit-server.properties`.
 - Operators (permission level 2) can run `/buildtoolkit status` and `/buildtoolkit reload`.
@@ -33,8 +35,9 @@ The server is authoritative. A client setting cannot grant build permissions, by
 These are planned and must not be treated as working features yet:
 
 - In-world hologram rendering and placement controls.
-- Rotation, mirroring, and offset transforms.
+- Applying rotation, mirroring, and offsets to actual world placement (the current controls calculate transformed dimensions only).
 - Survival placement assistance with inventory matching.
+- Full material-list screen and missing-material comparison against the player's inventory.
 - Server-authorized schematic placement and client/server placement synchronization.
 - Functional no-material placement. The current client UI switch is a preview-only placeholder; the server config is currently a policy setting, not a placement implementation.
 
