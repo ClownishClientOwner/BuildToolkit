@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "buildtoolkit",
+  "version": "${version}",
+  "name": "BuildToolkit",
+  "description": "A schematic-based building toolkit for Minecraft Java Edition.",
+  "authors": ["ClownishClientOwner"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["dev.buildtoolkit.BuildToolkitClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
