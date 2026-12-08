@@ -71,7 +71,7 @@ public final class BuildToolkitScreen extends Screen {
             String line = schematic.name() + "  |  " + schematic.sizeX() + " x "
                     + schematic.sizeY() + " x " + schematic.sizeZ()
                     + "  |  " + schematic.regions() + " region(s)";
-            graphics.drawCenteredString(this.font, this.font.substrByWidth(line, this.width - 24),
+            graphics.drawCenteredString(this.font, Component.literal(this.font.substrByWidth(line, this.width - 24)),
                     center, middle + 34 + i * 12, 0xFFFFFF);
         }
         if (schematics.size() > shown) {
