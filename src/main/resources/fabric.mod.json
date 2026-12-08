@@ -3,11 +3,12 @@
   "id": "buildtoolkit",
   "version": "${version}",
   "name": "BuildToolkit",
-  "description": "A schematic-based building toolkit for Minecraft Java Edition.",
+  "description": "A server-aware schematic building toolkit for Minecraft Java Edition.",
   "authors": ["ClownishClientOwner"],
   "license": "MIT",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
+    "main": ["dev.buildtoolkit.BuildToolkit"],
     "client": ["dev.buildtoolkit.BuildToolkitClient"]
   },
   "depends": {
